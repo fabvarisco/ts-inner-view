@@ -263,6 +263,53 @@
       .btn:disabled { color: var(--muted-soft); background: var(--surface-strong); border-color: transparent; cursor: default; }
       .btn-primary:disabled { color: var(--on-primary); background: var(--muted-soft); }
 
+      .flow { display: flex; align-items: stretch; gap: 0; margin-top: 8px; }
+      .flow .step {
+        flex: 1 1 0;
+        background: var(--surface-card);
+        border: 1px solid var(--hairline);
+        border-radius: 12px;
+        padding: 16px 14px;
+        text-align: center;
+        display: flex; flex-direction: column; align-items: center; gap: 4px;
+      }
+      .flow .step b { color: var(--ink); font-size: 16px; font-weight: 600; }
+      .flow .step span:last-child { font-size: 13px; color: var(--body); line-height: 1.35; }
+      .flow .num {
+        width: 26px; height: 26px; border-radius: 50%;
+        display: grid; place-items: center;
+        background: var(--canvas-soft); border: 1px solid var(--hairline-strong);
+        font-size: 12px; font-weight: 600; color: var(--muted);
+      }
+      .flow .step.hot { border-color: var(--primary); }
+      .flow .step.hot .num { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+      .flow .step.db { background: var(--ink); border-color: var(--ink); }
+      .flow .step.db b { color: #fff; }
+      .flow .step.db span:last-child { color: var(--muted-soft); }
+      .flow .step.db .num { background: transparent; border-color: var(--muted); color: var(--muted-soft); }
+      .flow .arrow { flex: 0 0 28px; position: relative; }
+      .flow .arrow::before { content: ""; position: absolute; left: 4px; right: 8px; top: 50%; border-top: 2px solid var(--hairline-strong); }
+      .flow .arrow::after { content: ""; position: absolute; right: 4px; top: calc(50% - 5px); border: 5px solid transparent; border-left: 7px solid var(--hairline-strong); border-right: 0; }
+
+      .reject { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+      .pill { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+      .bad-pill { color: var(--error); background: #fbe9ee; }
+      .reject-text { font-size: 13px; color: var(--muted); }
+
+      .modules { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+      .mod { background: var(--canvas-soft); border: 1px dashed var(--hairline-strong); border-radius: 10px; padding: 10px 12px; }
+      .mod b { display: block; font-family: "JetBrains Mono", monospace; font-size: 13px; font-weight: 400; color: var(--ink); }
+      .mod span { font-size: 12px; color: var(--muted); }
+
+
+      @media (max-width: 900px) {
+        .flow { flex-direction: column; }
+        .flow .arrow { flex-basis: 20px; }
+        .flow .arrow::before { left: 50%; right: auto; top: 2px; bottom: 6px; border-top: 0; border-left: 2px solid var(--hairline-strong); }
+        .flow .arrow::after { right: auto; left: calc(50% - 4px); top: auto; bottom: 2px; border: 5px solid transparent; border-top: 7px solid var(--hairline-strong); border-bottom: 0; }
+        .modules { grid-template-columns: repeat(3, 1fr); }
+      }
+
       @media (max-width: 1024px) {
         .slide { padding-left: 32px; padding-right: 32px; }
         .grid-6 { grid-template-columns: 1fr 1fr; }
@@ -281,7 +328,7 @@
   <body>
     <header class="top-nav">
       <p class="wordmark">Inner View <span>· Time de agents</span></p>
-      <div class="counter" data-count>01 / 12</div>
+      <div class="counter" data-count>01 / 13</div>
     </header>
 
     <main class="deck">
@@ -365,6 +412,55 @@
             Domínio: <code>Agency</code> → <code>Property</code> → <code>VirtualTour</code> → <code>Panorama</code> → <code>Hotspot</code>.
             Dois sub-projetos no mesmo repo: o contrato do time de agents divide ownership entre eles.
           </p>
+        </div>
+      </section>
+
+      <section class="slide" id="backend">
+        <div class="inner">
+          <p class="eyebrow">Contexto · Arquitetura do backend</p>
+          <h2>O caminho de uma requisição na API</h2>
+          <div class="flow">
+            <div class="step"><span class="num">1</span><b>Controller</b><span>Recebe a rota</span></div>
+            <div class="arrow" aria-hidden="true"></div>
+            <div class="step"><span class="num">2</span><b>Guard</b><span>Está logado? Tem permissão?</span></div>
+            <div class="arrow" aria-hidden="true"></div>
+            <div class="step"><span class="num">3</span><b>Validação</b><span>Os dados vieram certos?</span></div>
+            <div class="arrow" aria-hidden="true"></div>
+            <div class="step hot"><span class="num">4</span><b>Service</b><span>Regra de negócio</span></div>
+            <div class="arrow" aria-hidden="true"></div>
+            <div class="step db"><span class="num">5</span><b>Banco</b><span>PostgreSQL via Prisma</span></div>
+          </div>
+          <div class="reject">
+            <span class="pill bad-pill">401 sem login</span>
+            <span class="pill bad-pill">403 sem permissão</span>
+            <span class="pill bad-pill">400 dados inválidos</span>
+            <span class="reject-text">a requisição é barrada antes de chegar na regra de negócio</span>
+          </div>
+
+          <p class="kicker" style="margin-top:28px">6 módulos, um por domínio</p>
+          <div class="modules">
+            <div class="mod"><b>auth</b><span>login e tokens</span></div>
+            <div class="mod"><b>users</b><span>corretores e admins</span></div>
+            <div class="mod"><b>properties</b><span>imóveis</span></div>
+            <div class="mod"><b>virtual-tours</b><span>tour e métricas</span></div>
+            <div class="mod"><b>panoramas</b><span>fotos 360°</span></div>
+            <div class="mod"><b>hotspots</b><span>pontos clicáveis</span></div>
+          </div>
+
+          <div class="grid grid-3" style="margin-top:16px">
+            <div class="card small">
+              <h3>Um arquivo por ação</h3>
+              <p>Criar, listar e apagar imóvel são arquivos separados. Cada um é pequeno e fácil de revisar.</p>
+            </div>
+            <div class="card small">
+              <h3>Cada imobiliária isolada</h3>
+              <p>Toda consulta filtra pela imobiliária de quem está logado, que vem no próprio token.</p>
+            </div>
+            <div class="card small">
+              <h3>Documentação automática</h3>
+              <p>O Swagger lista todas as rotas e permite testar direto no navegador.</p>
+            </div>
+          </div>
         </div>
       </section>
 
