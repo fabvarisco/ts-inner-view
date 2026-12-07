@@ -281,7 +281,7 @@
   <body>
     <header class="top-nav">
       <p class="wordmark">Inner View <span>· Time de agents</span></p>
-      <div class="counter" data-count>01 / 10</div>
+      <div class="counter" data-count>01 / 12</div>
     </header>
 
     <main class="deck">
@@ -302,6 +302,69 @@
             <span>Matheus Thiesen</span>
           </p>
           <p class="repo">github.com/fabvarisco/lauren-tan-agentslop · branch <code>claude-agent-team</code></p>
+        </div>
+      </section>
+
+      <section class="slide" id="projeto">
+        <div class="inner">
+          <p class="eyebrow">Contexto · O projeto</p>
+          <h2>Inner View: tour virtual 360° de imóveis</h2>
+          <p class="closing" style="margin:0 0 24px">
+            O corretor envia fotos 360° de cada cômodo e liga um cômodo ao outro
+            por pontos clicáveis (hotspots). O visitante abre o link e anda pelo
+            imóvel no navegador ou no celular, sem instalar nada.
+          </p>
+          <div class="grid grid-3">
+            <div class="card small">
+              <h3>Corretor</h3>
+              <p>Cadastra o imóvel, faz upload dos panoramas e publica o tour (rascunho → publicado → arquivado).</p>
+            </div>
+            <div class="card small">
+              <h3>Visitante</h3>
+              <p>Navega entre cômodos pelo visualizador 360° ou por um link <code>/embed/:id</code> público.</p>
+            </div>
+            <div class="card small">
+              <h3>Imobiliária</h3>
+              <p>Acompanha visualizações e compartilhamentos de cada tour; cada agência vê só os próprios dados.</p>
+            </div>
+          </div>
+          <p class="note">É este repositório que o time de agents usa como alvo nos próximos slides.</p>
+        </div>
+      </section>
+
+      <section class="slide" id="arquitetura">
+        <div class="inner">
+          <p class="eyebrow">Contexto · Arquitetura</p>
+          <h2>Cliente, API e banco em camadas</h2>
+          <ul class="pipe">
+            <li><span class="side">Cliente · :4200</span><b>Ionic 8 + Angular 20</b>Standalone components, Capacitor para mobile, Three.js no viewer 360°</li>
+            <li><span class="side">API · :3000</span><b>NestJS 11</b>REST, JWT access + refresh, Zod nos DTOs, Swagger</li>
+            <li><span class="side">Dados · :5432</span><b>PostgreSQL + Prisma</b>Panoramas em base64 no próprio banco</li>
+          </ul>
+          <div class="grid grid-2">
+            <div class="card">
+              <p class="kicker">server-api</p>
+              <ul class="list">
+                <li><strong>Módulos:</strong> auth, users, properties, virtual-tours, panoramas, hotspots</li>
+                <li><strong>Um controller por ação:</strong> <code>create-property.controller.ts</code>, <code>list-properties…</code></li>
+                <li><strong>Guards:</strong> <code>JwtAccessGuard</code>, <code>JwtRefreshGuard</code>, <code>AdminGuard</code></li>
+                <li>Sobe com <code>docker compose up</code> (migrations + API)</li>
+              </ul>
+            </div>
+            <div class="card">
+              <p class="kicker">inner-view-client</p>
+              <ul class="list">
+                <li><strong>Rotas lazy:</strong> login, home, upload, viewer, profile, embed</li>
+                <li><strong>Interceptor:</strong> anexa o token e renova no 401</li>
+                <li><strong>Viewer:</strong> esfera invertida + <code>OrbitControls</code></li>
+                <li>Proxy <code>/api → :3000</code> no dev; i18n pt/en</li>
+              </ul>
+            </div>
+          </div>
+          <p class="note">
+            Domínio: <code>Agency</code> → <code>Property</code> → <code>VirtualTour</code> → <code>Panorama</code> → <code>Hotspot</code>.
+            Dois sub-projetos no mesmo repo: o contrato do time de agents divide ownership entre eles.
+          </p>
         </div>
       </section>
 
