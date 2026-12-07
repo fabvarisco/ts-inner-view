@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Inner View — Time de agents (vibe coding)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --primary: #f54e00;
+        --primary-active: #d04200;
+        --ink: #26251e;
+        --body: #5a5852;
+        --muted: #807d72;
+        --muted-soft: #a09c92;
+        --hairline: #e6e5e0;
+        --hairline-strong: #cfcdc4;
+        --canvas: #f7f7f4;
+        --canvas-soft: #fafaf7;
+        --surface-card: #ffffff;
+        --surface-strong: #e6e5e0;
+        --on-primary: #ffffff;
+        --success: #1f8a65;
+        --error: #cf2d56;
+        --max: 1200px;
+        --nav: 64px;
+        --foot: 72px;
+      }
+
+      * { box-sizing: border-box; }
+
+      html, body {
+        margin: 0;
+        height: 100%;
+        background: var(--canvas);
+        color: var(--ink);
+        font-family: Inter, system-ui, "Helvetica Neue", Helvetica, Arial, sans-serif;
+        font-size: 16px;
+        line-height: 1.5;
+      }
+
+      button { font-family: inherit; }
+
+      code, pre {
+        font-family: "JetBrains Mono", "Fira Code", monospace;
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      code {
+        background: var(--canvas-soft);
+        border: 1px solid var(--hairline);
+        border-radius: 4px;
+        padding: 1px 6px;
+      }
+
+      pre { margin: 0; white-space: pre-wrap; }
+      pre code { background: none; border: 0; padding: 0; }
+      .c { color: var(--muted); }
+      .k { color: var(--primary-active); }
+
+      .top-nav {
+        position: fixed;
+        inset: 0 0 auto 0;
+        z-index: 2;
+        height: var(--nav);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 32px;
+        background: var(--canvas);
+        border-bottom: 1px solid var(--hairline);
+      }
+
+      .wordmark { margin: 0; color: var(--primary); font-size: 14px; font-weight: 500; }
+      .wordmark span { color: var(--muted); font-weight: 400; }
+      .counter { font-family: "JetBrains Mono", monospace; font-size: 13px; color: var(--muted); }
+
+      .deck { height: 100%; }
+
+      .slide {
+        display: none;
+        height: 100%;
+        padding: calc(var(--nav) + 28px) 80px calc(var(--foot) + 20px);
+        overflow: auto;
+      }
+      .slide.is-active { display: block; }
+
+      .inner { max-width: var(--max); margin: 0 auto; }
+
+      .eyebrow {
+        margin: 0 0 12px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.88px;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      h1 {
+        margin: 0;
+        max-width: 20ch;
+        font-size: clamp(40px, 5.2vw, 72px);
+        font-weight: 400;
+        line-height: 1.1;
+        letter-spacing: -0.03em;
+      }
+
+      h2 {
+        margin: 0 0 24px;
+        font-size: clamp(28px, 3vw, 36px);
+        font-weight: 400;
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+      }
+
+      h3 { margin: 0 0 8px; font-size: 18px; font-weight: 600; line-height: 1.4; }
+
+      p { margin: 0; color: var(--body); }
+
+      .lede { max-width: 720px; margin-top: 20px; }
+      .closing { margin-top: 20px; max-width: 860px; color: var(--ink); }
+      .names { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 40px; color: var(--muted); font-size: 14px; }
+      .repo { margin-top: 12px; font-size: 13px; color: var(--muted); }
+      .note { margin-top: 16px; font-size: 14px; color: var(--muted); }
+
+      .grid { display: grid; gap: 16px; }
+      .grid-2 { grid-template-columns: 1fr 1fr; }
+      .grid-3 { grid-template-columns: repeat(3, 1fr); }
+      .grid-6 { grid-template-columns: repeat(3, 1fr); }
+
+      .card, .code-block, .table-wrap {
+        background: var(--surface-card);
+        border: 1px solid var(--hairline);
+        border-radius: 12px;
+      }
+      .card { padding: 22px; }
+      .card p + p { margin-top: 8px; }
+      .card.small { padding: 18px; }
+      .card.small h3 { font-size: 16px; margin-bottom: 4px; }
+      .card.small p { font-size: 14px; }
+      .card.accent { border-color: var(--primary); }
+
+      .code-block { padding: 20px; color: var(--ink); overflow: auto; }
+
+      .kicker {
+        margin: 0 0 8px;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.88px;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .file { margin: 0 0 8px; font-family: "JetBrains Mono", monospace; font-size: 13px; color: var(--ink); }
+      .ok { color: var(--success); }
+      .bad { color: var(--error); }
+
+      .list { margin: 0; padding-left: 18px; color: var(--body); }
+      .list li + li { margin-top: 6px; }
+      .list strong { color: var(--ink); font-weight: 600; }
+
+      .pipe {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: stretch;
+        gap: 8px;
+        margin: 0 0 16px;
+        padding: 0;
+        list-style: none;
+      }
+      .pipe li {
+        flex: 1 1 120px;
+        background: var(--surface-card);
+        border: 1px solid var(--hairline);
+        border-radius: 10px;
+        padding: 12px 14px;
+        font-size: 13px;
+        color: var(--body);
+      }
+      .pipe li b { display: block; color: var(--ink); font-weight: 600; font-size: 14px; margin-bottom: 2px; }
+      .pipe .side {
+        display: block;
+        font-size: 10px;
+        letter-spacing: 0.88px;
+        text-transform: uppercase;
+        color: var(--muted);
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
+
+      table { width: 100%; border-collapse: collapse; font-size: 13px; line-height: 1.4; }
+      th, td { padding: 10px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--hairline); color: var(--body); }
+      tr:last-child td { border-bottom: 0; }
+      th {
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.88px;
+        text-transform: uppercase;
+        color: var(--muted);
+        background: var(--canvas-soft);
+      }
+      td strong { color: var(--ink); font-weight: 600; }
+      .table-wrap { overflow: auto; }
+
+      .nav {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 2;
+        height: var(--foot);
+        display: grid;
+        grid-template-columns: 220px 1fr auto;
+        align-items: center;
+        gap: 16px;
+        padding: 0 32px;
+        background: var(--canvas);
+        border-top: 1px solid var(--hairline);
+      }
+      .hint { font-size: 13px; color: var(--muted); }
+      .kbd {
+        display: inline-block;
+        min-width: 22px;
+        padding: 2px 6px;
+        border: 1px solid var(--hairline-strong);
+        border-radius: 4px;
+        background: var(--surface-card);
+        font-size: 12px;
+        font-weight: 500;
+        text-align: center;
+        color: var(--ink);
+      }
+      .pager { display: flex; justify-content: center; gap: 8px; }
+      .pager button {
+        width: 8px;
+        height: 8px;
+        padding: 0;
+        border: 0;
+        border-radius: 9999px;
+        background: var(--hairline-strong);
+        cursor: pointer;
+      }
+      .pager button.is-on { background: var(--ink); }
+      .actions { display: flex; gap: 8px; }
+      .btn {
+        height: 40px;
+        padding: 10px 18px;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 500;
+        line-height: 1;
+        cursor: pointer;
+      }
+      .btn-secondary { background: var(--surface-card); color: var(--ink); border: 1px solid var(--hairline-strong); }
+      .btn-primary { background: var(--primary); color: var(--on-primary); border: 0; }
+      .btn-primary:hover, .btn-primary:focus-visible { background: var(--primary-active); }
+      .btn:disabled { color: var(--muted-soft); background: var(--surface-strong); border-color: transparent; cursor: default; }
+      .btn-primary:disabled { color: var(--on-primary); background: var(--muted-soft); }
+
+      @media (max-width: 1024px) {
+        .slide { padding-left: 32px; padding-right: 32px; }
+        .grid-6 { grid-template-columns: 1fr 1fr; }
+      }
+
+      @media (max-width: 720px) {
+        h1 { font-size: 32px; letter-spacing: -0.02em; }
+        .slide { padding-left: 16px; padding-right: 16px; }
+        .top-nav, .nav { padding-left: 16px; padding-right: 16px; }
+        .grid-2, .grid-3, .grid-6 { grid-template-columns: 1fr; }
+        .hint { display: none; }
+        .nav { grid-template-columns: 1fr auto; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top-nav">
+      <p class="wordmark">Inner View <span>· Time de agents</span></p>
+      <div class="counter" data-count>01 / 10</div>
+    </header>
+
+    <main class="deck">
+
+      <section class="slide is-active" id="capa">
+        <div class="inner">
+          <p class="eyebrow">Claude Code · Multi-agent · Branch claude-agent-team</p>
+          <h1>Vibe coding com um time de agents</h1>
+          <p class="lede">
+            Um issue do GitHub vira contrato, trabalho paralelo em worktrees,
+            testes, review independente e um <strong>draft PR</strong> com evidência.
+            O humano decide o merge.
+          </p>
+          <p class="names">
+            <span>Fabricio Varisco</span>
+            <span>Gustavo Potrich</span>
+            <span>Lucas Krug</span>
+            <span>Matheus Thiesen</span>
+          </p>
+          <p class="repo">github.com/fabvarisco/lauren-tan-agentslop · branch <code>claude-agent-team</code></p>
+        </div>
+      </section>
+
+      <section class="slide" id="ideia">
+        <div class="inner">
+          <p class="eyebrow">O que muda no vibe coding</p>
+          <h2>Um agent sozinho vira um time com papéis</h2>
+          <p class="closing" style="margin:0 0 24px">
+            Em vez de um chat único fazendo tudo, o Architect coordena e
+            cinco subagents executam: implementação, testes, review e entrega.
+            O ponto de partida é sempre um <strong>contrato aprovado</strong>.
+          </p>
+          <ul class="pipe">
+            <li><span class="side">Entrada</span><b>Issue + contrato</b>Critérios, ownership e checks</li>
+            <li><span class="side">Build</span><b>Workers em paralelo</b>Backend, frontend e testes</li>
+            <li><span class="side">Integração</span><b>Release engineer</b>Commits na branch <code>ai-team/…</code></li>
+            <li><span class="side">Prova</span><b>Verify + review</b>SHA candidato, PASS ou repair</li>
+            <li><span class="side">Saída</span><b>Draft PR</b>Humano mergeia</li>
+          </ul>
+          <div class="grid grid-2">
+            <div class="card">
+              <p class="kicker">Vibe coding sem guarda</p>
+              <ul class="list">
+                <li>Um agente edita tudo no mesmo checkout</li>
+                <li>“Passou no mock” vira “pronto”</li>
+                <li>Merge automático ou PR sem evidência</li>
+              </ul>
+            </div>
+            <div class="card accent">
+              <p class="kicker">Com o time deste repo</p>
+              <ul class="list">
+                <li>Ownership por arquivo, worktree isolada</li>
+                <li>Aprovação amarrada a um SHA</li>
+                <li>No máximo dois ciclos de repair; draft only</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" id="papeis">
+        <div class="inner">
+          <p class="eyebrow">Seis papéis · .claude/agents/</p>
+          <h2>Quem faz o quê</h2>
+          <div class="grid grid-6">
+            <article class="card small accent">
+              <p class="file">architect.md</p>
+              <h3>Architect</h3>
+              <p>Sessão principal. Lê o issue, escreve o contrato, dispara workers e coordena repair.</p>
+            </article>
+            <article class="card small">
+              <p class="file">backend-engineer.md</p>
+              <h3>Backend</h3>
+              <p>API e dados na worktree. Só os arquivos do contrato. Commit + handoff.</p>
+            </article>
+            <article class="card small">
+              <p class="file">frontend-engineer.md</p>
+              <h3>Frontend</h3>
+              <p>UI contra o contrato de API. Mock ajuda, mas não prova o fluxo real.</p>
+            </article>
+            <article class="card small">
+              <p class="file">test-engineer.md</p>
+              <h3>Test</h3>
+              <p>Escreve acceptance tests e verifica o SHA integrado. Não altera source na verificação.</p>
+            </article>
+            <article class="card small">
+              <p class="file">code-reviewer.md</p>
+              <h3>Reviewer</h3>
+              <p>Só leitura. Devolve <code>PASS</code> ou <code>CHANGES_REQUESTED</code> no SHA revisado.</p>
+            </article>
+            <article class="card small">
+              <p class="file">release-engineer.md</p>
+              <h3>Release</h3>
+              <p>Integra commits na ordem de dependência e abre o draft PR. Nunca mergeia.</p>
+            </article>
+          </div>
+          <p class="note">Workers de build usam <code>isolation: worktree</code>. Reviewer e release não. Todos com <code>model: inherit</code>.</p>
+        </div>
+      </section>
+
+      <section class="slide" id="contrato">
+        <div class="inner">
+          <p class="eyebrow">Contrato · docs/work-items/issue-N.md</p>
+          <h2>Sem contrato aprovado, o time para</h2>
+          <div class="grid grid-2">
+            <div class="card">
+              <p class="kicker">O que o Architect fecha com o humano</p>
+              <ul class="list">
+                <li><strong>Acceptance criteria</strong> — o que “pronto” significa</li>
+                <li><strong>API / data contracts</strong> — shapes compartilhados</li>
+                <li><strong>File ownership</strong> — um arquivo, um worker</li>
+                <li><strong>Dependencies</strong> — o que roda em paralelo vs. em sequência</li>
+                <li><strong>Required checks</strong> — comandos exatos e evidência</li>
+              </ul>
+              <p class="note">Status DRAFT até o humano aprovar. Commitar o contrato <strong>antes</strong> de criar worktrees.</p>
+            </div>
+            <div class="code-block">
+<pre><code><span class="c"># Issue 42: Add property filters</span>
+
+<span class="k">## Acceptance criteria</span>
+- GET /properties?city=… filtra e pagina
+
+<span class="k">## Shared API</span>
+- query: city, page, pageSize
+- response: { items, total }
+
+<span class="k">## File ownership</span>
+| Worker            | Owns                         |
+| backend-engineer  | server-api/src/modules/…     |
+| frontend-engineer | inner-view-client/src/…      |
+| test-engineer     | **/__tests__/**, e2e/…       |
+
+<span class="k">## Required checks</span>
+- yarn test · yarn lint · ng test</code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" id="isolamento">
+        <div class="inner">
+          <p class="eyebrow">Isolamento · prompts/04 + settings</p>
+          <h2>Worktrees evitam um agent pisar no outro</h2>
+          <div class="grid grid-2">
+            <div class="card">
+              <p class="kicker">Config</p>
+              <ul class="list">
+                <li>Backend, frontend e test: <code>isolation: worktree</code></li>
+                <li><code>worktree.baseRef: "head"</code> em <code>.claude/settings.json</code></li>
+                <li><code>.claude/worktrees/</code> no <code>.gitignore</code></li>
+                <li>Branch de integração: <code>ai-team/issue-N</code></li>
+              </ul>
+              <p class="note" style="margin-top:16px">Cada worker confirma o <strong>starting SHA</strong> antes de editar. Se não bater, reporta e para.</p>
+            </div>
+            <div class="code-block">
+<pre><code><span class="c"># sessão principal = Architect</span>
+claude --agent architect \
+  --model claude-opus-5-5 \
+  --effort medium
+
+<span class="c"># workers sobem em worktrees separadas</span>
+<span class="c"># a partir do mesmo HEAD gravado</span>
+backend  → .claude/worktrees/…  (branch própria)
+frontend → .claude/worktrees/…  (branch própria)
+test     → .claude/worktrees/…  (branch própria)
+
+<span class="c"># integração fica limpa até o handoff</span></code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" id="fluxo">
+        <div class="inner">
+          <p class="eyebrow">Runbook · docs/agent-workflow.md</p>
+          <h2>Do batch ao draft PR</h2>
+          <ul class="pipe">
+            <li><span class="side">1</span><b>Contract</b>Issue + contrato aprovado</li>
+            <li><span class="side">2</span><b>Batch</b>Workers em paralelo / sequência</li>
+            <li><span class="side">3</span><b>Integrate</b>Release aplica commits</li>
+            <li><span class="side">4</span><b>Verify</b>Test no SHA candidato</li>
+            <li><span class="side">5</span><b>Review</b>PASS ou repair</li>
+            <li><span class="side">6</span><b>Deliver</b>Draft PR + evidencia</li>
+          </ul>
+          <div class="grid grid-3">
+            <div class="card small">
+              <h3>Batch</h3>
+              <p>Grava o SHA inicial. Independentes em paralelo; dependentes em ordem. Workers commitam antes do handoff.</p>
+            </div>
+            <div class="card small">
+              <h3>Integrate</h3>
+              <p>Release cherry-picka na ordem de dependência. Conflito → aborta e devolve ao Architect. Sem push nesta etapa.</p>
+            </div>
+            <div class="card small accent">
+              <h3>Repair</h3>
+              <p>No máximo <strong>dois</strong> ciclos. Cada falha vai para o papel dono do arquivo. Qualquer mudança de código reinicia verify + review.</p>
+            </div>
+          </div>
+          <p class="note">“Done” = verificado no commit integrado. Mock-only ou suite antiga verde não prova o requisito novo.</p>
+        </div>
+      </section>
+
+      <section class="slide" id="handoff">
+        <div class="inner">
+          <p class="eyebrow">Evidência · docs/templates/handoff.md</p>
+          <h2>Handoff sem evidência não conta</h2>
+          <div class="grid grid-2">
+            <div class="code-block">
+<pre><code>Role: backend-engineer
+Worktree path: .claude/worktrees/…
+Branch: ai-team/issue-42-backend
+Starting SHA: a1b2c3d
+Commit SHA(s): e4f5a6b
+Changed files:
+  - server-api/src/…/list-properties.ts
+Checks run and exit codes:
+  - yarn test → 0
+  - yarn lint → 0
+Unresolved blockers: none</code></pre>
+            </div>
+            <div class="card">
+              <p class="kicker">Sinais que ainda não são prova</p>
+              <div class="table-wrap" style="border:0; border-radius:0">
+                <table>
+                  <thead>
+                    <tr><th>Sinal</th><th>Ainda falta</th></tr>
+                  </thead>
+                  <tbody>
+                    <tr><td>Frontend passa com mocks</td><td>Compatibilidade com o backend real</td></tr>
+                    <tr><td>Unit tests verdes</td><td>Fluxo completo do usuário</td></tr>
+                    <tr><td>Suite antiga continua verde</td><td>Cobertura do requisito novo</td></tr>
+                    <tr><td>Testes não rodaram</td><td>Pré-requisitos; verificação bloqueada</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p class="note">Nunca enfraquecer teste para fazer o código passar.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" id="guardrails">
+        <div class="inner">
+          <p class="eyebrow">Limites operacionais</p>
+          <h2>Guardrails que mantêm o vibe sob controle</h2>
+          <div class="grid grid-2">
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>Controle</th><th>Para quê</th></tr>
+                </thead>
+                <tbody>
+                  <tr><td><strong>Timeout 30 min</strong></td><td>Limita o runner</td></tr>
+                  <tr><td><strong>80 turns</strong></td><td>Limita o coordenador</td></tr>
+                  <tr><td><strong>$10 budget</strong></td><td>Teto estimado de API</td></tr>
+                  <tr><td><strong>2 repair cycles</strong></td><td>Evita loop infinito</td></tr>
+                  <tr><td><strong>1 workflow ativo</strong></td><td>Serializa writes no repo</td></tr>
+                  <tr><td><strong>Draft PR only</strong></td><td>Humano mergeia</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="card">
+              <p class="kicker">Regras de completion (CLAUDE.md)</p>
+              <ul class="list">
+                <li>Requisito ambíguo → <strong>parar e perguntar</strong></li>
+                <li>Um writer por worktree; ownership do contrato</li>
+                <li>Aprovação pertence a um <strong>commit</strong></li>
+                <li>Não entregar com check falhando ou bloqueado</li>
+                <li>Experimental Agent Teams <strong>desligado</strong></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" id="prompts">
+        <div class="inner">
+          <p class="eyebrow">Kit · prompts/ + scripts/</p>
+          <h2>Nove prompts, uma esteira manual</h2>
+          <div class="grid grid-3">
+            <article class="card small">
+              <p class="file">01–02</p>
+              <h3>Preflight + Team</h3>
+              <p>Baseline do repo, <code>CLAUDE.md</code>, papéis em <code>.claude/agents/</code>.</p>
+            </article>
+            <article class="card small">
+              <p class="file">03–04</p>
+              <h3>Assignment + Isolation</h3>
+              <p>Contrato do issue e worktrees com <code>baseRef: head</code>.</p>
+            </article>
+            <article class="card small">
+              <p class="file">05–06</p>
+              <h3>Launch + Integrate</h3>
+              <p>Batch dos workers e integração pelo release engineer.</p>
+            </article>
+            <article class="card small">
+              <p class="file">07–08</p>
+              <h3>Verify + Deliver</h3>
+              <p>Test + review no SHA; draft PR com <code>publish-draft-pr.sh</code>.</p>
+            </article>
+            <article class="card small">
+              <p class="file">09</p>
+              <h3>Package</h3>
+              <p>Gera o runbook em <code>docs/agent-workflow.md</code> para runs sem supervisão.</p>
+            </article>
+            <article class="card small accent">
+              <p class="file">scripts/</p>
+              <h3>Automação local</h3>
+              <p><code>preflight</code>, <code>record-sha</code>, <code>check-delivery</code>, <code>publish-draft-pr</code>, <code>install-into</code>.</p>
+            </article>
+          </div>
+          <div class="code-block" style="margin-top:16px">
+<pre><code>scripts/install-into.sh /path/to/your/repo
+cd /path/to/your/repo && scripts/preflight.sh
+claude --agent architect --model claude-opus-5-5 --effort medium</code></pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide" id="fechamento">
+        <div class="inner">
+          <p class="eyebrow">Automação · .github/workflows/ai-team.yml</p>
+          <h2>O mesmo fluxo, sem supervisão — até o draft</h2>
+          <div class="grid grid-2">
+            <div class="card">
+              <p class="kicker">workflow_dispatch</p>
+              <ul class="list">
+                <li>Input: número do issue com contrato aprovado</li>
+                <li><code>claude-code-action@v1</code> segue <code>docs/agent-workflow.md</code></li>
+                <li>Timeout 30 min · max 80 turns · budget $10</li>
+                <li>Para se o contrato estiver ausente</li>
+              </ul>
+            </div>
+            <div class="card accent">
+              <p class="kicker">O que o vibe coding ganha</p>
+              <ul class="list">
+                <li>Paralelismo com ownership claro</li>
+                <li>Prova amarrada a SHA, não a “parece ok”</li>
+                <li>Review independente e repair limitado</li>
+                <li>Humano no merge — o time entrega rascunho</li>
+              </ul>
+            </div>
+          </div>
+          <p class="closing">
+            Clone em <code>~/Developer/lauren-tan-agentslop</code> (branch <code>claude-agent-team</code>).
+            Instale no projeto alvo com <code>scripts/install-into.sh</code> e rode o Architect.
+          </p>
+          <p class="repo">Fonte: Opus 5.5 + GitHub — Build Your Own Multi-Agent Development Team (@0xChaseTM)</p>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="nav">
+      <div class="hint">
+        <span class="kbd">←</span>
+        <span class="kbd">→</span>
+        setas para navegar
+      </div>
+      <div class="pager" data-pager></div>
+      <div class="actions">
+        <button class="btn btn-secondary" type="button" data-prev>Anterior</button>
+        <button class="btn btn-primary" type="button" data-next>Próximo</button>
+      </div>
+    </footer>
+
+    <script>
+      const slides = Array.from(document.querySelectorAll(".slide"));
+      const count = document.querySelector("[data-count]");
+      const pager = document.querySelector("[data-pager]");
+      const prev = document.querySelector("[data-prev]");
+      const next = document.querySelector("[data-next]");
+      let index = 0;
+
+      slides.forEach((_, i) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.setAttribute("aria-label", "Slide " + (i + 1));
+        button.addEventListener("click", () => show(i));
+        pager.appendChild(button);
+      });
+
+      function show(i) {
+        index = Math.max(0, Math.min(slides.length - 1, i));
+        slides.forEach((slide, n) => slide.classList.toggle("is-active", n === index));
+        pager.querySelectorAll("button").forEach((button, n) => button.classList.toggle("is-on", n === index));
+        count.textContent = String(index + 1).padStart(2, "0") + " / " + String(slides.length).padStart(2, "0");
+        prev.disabled = index === 0;
+        next.disabled = index === slides.length - 1;
+        next.textContent = index === slides.length - 1 ? "Fim" : "Próximo";
+        const active = document.querySelector(".slide.is-active");
+        if (active) active.scrollTop = 0;
+        if (location.hash !== "#" + slides[index].id) {
+          history.replaceState(null, "", "#" + slides[index].id);
+        }
+      }
+
+      prev.addEventListener("click", () => show(index - 1));
+      next.addEventListener("click", () => show(index + 1));
+      document.addEventListener("keydown", (event) => {
+        const tag = event.target.tagName;
+        if (tag === "INPUT" || tag === "TEXTAREA") return;
+        if (event.key === "ArrowRight" || event.key === "PageDown") {
+          event.preventDefault();
+          show(index + 1);
+        } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+          event.preventDefault();
+          show(index - 1);
+        } else if (event.key === "Home") show(0);
+        else if (event.key === "End") show(slides.length - 1);
+      });
+
+      const start = slides.findIndex((slide) => "#" + slide.id === location.hash);
+      show(start === -1 ? 0 : start);
+    </script>
+  </body>
+</html>
